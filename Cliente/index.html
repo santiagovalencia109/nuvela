@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#44243f">
+<title>Mi pedido · Nuvela</title>
+</head>
+<body>
+<div id="app" v-cloak>
+<a class="salto" href="#catalogo">Ir al catálogo</a>
+<header><div class="marco barra">
+  <div class="marca"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#95466a" d="M15 30Q-2 25 1 8Q16 10 15 30M17 30Q14 6 31 2Q34 22 17 30M14 13Q5 4 15 0Q20 6 14 13"/></svg>Nuvela</div>
+  <a href="#pedido" class="bolsa"><svg width="21" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l1 15H3zM8 10V6a4 4 0 1 1 8 0v4"/></svg>Mi pedido <b>{{totales.unidades}}</b></a>
+</div></header>
+<main class="marco">
+<a v-if="desarrollo && !sim" class="abrir-pruebas" href="/?simular=1">Simular pruebas <span aria-hidden="true">→</span></a>
+<section v-if="sim" class="simulador panel" aria-label="Simulación de pedidos">
+  <h2>Pruebas de pedidos</h2>
+  <p>Datos ficticios · Sin acceso a la API · Solo en esta pestaña</p>
+  <label>Escenario <select v-model="sim.caso" :disabled="ocupado">
+    <option v-for="(nombre,codigo) in sim.opciones" :value="codigo" :key="codigo">{{nombre}}</option>
+  </select></label>
+  <p v-if="sim.caso==='sinRed'">Edita cantidades sin conexión. Vuelve a Envío normal para recuperar la conexión.</p>
+  <p v-else-if="sim.caso==='perdida'">Envía, recarga y reintenta. Deben quedar dos intentos y un solo pedido nuevo.</p>
+  <p v-else>Prueba con un perfume femenino y una crema corporal. Los rechazos se simulan al enviar.</p>
+  <div role="status">Intentos <b>{{sim.intentos}}</b> · Pedidos guardados <b>{{sim.registros}}</b> · Última clave <b>{{sim.ultima.slice(0,8)||'—'}}</b></div>
+  <p v-if="borrador.lineas.length">Borrador guardado · {{totales.unidades}} unidades</p>
+  <button :disabled="ocupado" @click="sim.reiniciar">Reiniciar simulación</button>
+  <a href="/">Salir de pruebas</a>
+</section>
+<section class="hero" aria-labelledby="titulo">
+  <div class="etiqueta">Campaña 18 · 2026</div>
+  <h1 id="titulo">{{resumen ? 'Hola, '+resumen.nombre.split(' ')[0] : 'Mi campaña'}}</h1>
+  <template v-if="resumen">
+    <p>{{resumen.nombre}} · CC {{resumen.documentoEnmascarado}}</p>
+    <p class="cierre">Zona {{resumen.zona.toLowerCase()}} · Cierre {{fecha(resumen.cierre)}} (Colombia)</p>
+    <dl class="datos">
+      <div><dt>Cupo disponible</dt><dd>{{pesos(resumen.cupoDisponible)}}</dd></div>
+      <div><dt>Ganancia actual</dt><dd>{{resumen.gananciaActual}} %</dd></div>
+      <div><dt>Acumulado</dt><dd>{{pesos(resumen.acumuladoCampana)}}</dd></div>
+    </dl>
+  </template>
+  <p v-else>{{cargando?'Consultando tu campaña…':'Resumen no disponible'}}</p>
+</section>
+<div class="actualizar" v-if="falloGet"><span role="alert">{{falloGet}}</span><button @click="cargar">Reintentar consulta</button></div>
+<div class="columnas">
+<section id="catalogo" aria-labelledby="cat">
+  <h2 id="cat">Catálogo</h2>
+  <div class="filtros">
+    <label><span class="sr">Buscar por producto o código</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" v-model="buscar" placeholder="Nombre o código">
+    </label>
+    <button :aria-pressed="filtro" @click="filtro=!filtro">Ofertas</button>
+  </div>
+  <p v-if="!productos.length" role="status">Sin coincidencias. Prueba otro nombre o código.</p>
+  <ul class="lista">
+    <li v-for="p in productos" :key="p.id">
+      <div class="foto" :style="{color:p.color}"><svg viewBox="0 0 80 88" aria-hidden="true"><use :href="'#'+p.id"/></svg></div>
+      <div class="detalle"><small>{{p.id}} <strong v-if="p.oferta">Oferta</strong></small>
+        <h3>{{p.nombre}}</h3>
+        <span class="precio">{{pesos(p.oferta||p.precio)}}</span>
+        <del v-if="p.oferta"><span class="sr">Catálogo </span>{{pesos(p.precio)}}</del>
+      </div>
+      <div class="acciones" :id="p.id+'-acciones'">
+        <button v-if="!cantidad(p.id)" :disabled="fijo" @click="cambiar(p.id,1)" :aria-label="'Agregar '+p.nombre">+ Agregar</button>
+        <div v-else class="pasos" role="group" :aria-label="p.nombre">
+          <button :disabled="fijo" @click="cambiar(p.id,cantidad(p.id)-1)" :aria-label="'Restar una unidad de '+p.nombre">−</button>
+          <b>{{cantidad(p.id)}}</b>
+          <button :disabled="fijo || cantidad(p.id)>=12" @click="cambiar(p.id,cantidad(p.id)+1)" :aria-label="'Sumar una unidad de '+p.nombre">+</button>
+        </div>
+      </div>
+    </li>
+  </ul>
+</section>
+<aside>
+  <section v-if="recibo" class="panel exito" id="recibo" tabindex="-1" role="status">
+    <h2>Pedido confirmado</h2><p>{{recibo.id}} · Ganancia {{recibo.ganancia}} %</p>
+    <p>A pagar <b>{{pesos(recibo.valorAPagar)}}</b></p>
+    <p>Cupo restante {{pesos(recibo.cupoDisponible)}}</p>
+  </section>
+  <form id="pedido" class="panel" @submit.prevent="enviar" aria-labelledby="mi">
+    <h2 id="mi">Mi pedido</h2>
+    <p v-if="!totales.unidades">Aquí verás los productos que agregues del catálogo.</p>
+    <ul class="lineas">
+      <li v-for="l in borrador.lineas" :key="l.producto">
+        <span>{{l.cantidad}} × {{producto(l.producto).nombre}}</span>
+        <button :disabled="fijo" :aria-label="'Quitar '+producto(l.producto).nombre" @click="cambiar(l.producto,0,true)" type="button">×</button>
+      </li>
+    </ul>
+    <dl class="totales">
+      <div><dt>Valor catálogo</dt><dd>{{pesos(totales.total)}}</dd></div>
+      <div v-if="resumen && totales.unidades"><dt>Ganancia estimada</dt><dd>{{totales.tasa}} %</dd></div>
+      <div v-if="resumen"><dt>Pago estimado</dt><dd>{{pesos(totales.pago)}}</dd></div>
+    </dl>
+    <p v-if="borrador.lineas.some(l=>producto(l.producto).oferta)">Las ofertas no generan ganancia ni suman al acumulado.</p>
+    <p v-if="borrador.clave && !ocupado">Envío pendiente. Confirma el resultado antes de editar.</p>
+    <p v-else-if="impedimento" id="motivo">{{impedimento}}</p>
+    <p id="error" tabindex="-1" role="alert" v-show="error">{{error}}</p>
+    <button class="principal" :disabled="ocupado || bloqueo || cargando || !!impedimento">{{ocupado?'Enviando…':borrador.clave?'Reintentar envío':'Enviar pedido'}}</button>
+    <a class="volver" href="#catalogo">Volver al catálogo</a>
+  </form>
+  <section class="panel historial" v-if="resumen" aria-labelledby="hist">
+    <h2 id="hist">Pedidos de campaña</h2>
+    <p v-if="!resumen.pedidos.length">Aún no tienes pedidos.</p>
+    <details v-for="p in resumen.pedidos" :key="p.id">
+      <summary>{{p.id}} · {{pesos(p.valorAPagar)}}</summary>
+      <p>{{fecha(p.fecha)}} · Ganancia {{p.ganancia}} %</p><p>Catálogo {{pesos(p.valorCatalogo)}}</p>
+    </details>
+    <button :disabled="cargando || ocupado" @click="cargar">Actualizar resumen</button>
+  </section>
+</aside>
+</div>
+<p class="sr" role="status">{{aviso}}</p>
+</main>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="brillo"><stop stop-color="#000" stop-opacity=".15"/><stop offset=".25" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+  <g id="frasco"><rect x="17" y="30" width="46" height="46" rx="10" fill="currentColor"/><rect x="17" y="30" width="46" height="46" rx="10" fill="url(#brillo)"/><path fill="#efd19b" d="M32 23h16v8H32z"/><rect x="26" y="11" width="28" height="13" rx="3" fill="#342d3b"/><path fill="#fff6e6" d="M26 43h28v20H26z"/><path stroke="currentColor" stroke-width="2" fill="none" d="M36 58V48l8 10V48"/></g>
+  <g id="crema"><path fill="currentColor" d="M22 12h36l-5 57H27z"/><path fill="url(#brillo)" d="M22 12h36l-5 57H27z"/><path fill="#604341" d="M27 69h26v8H27z"/><circle cx="40" cy="36" r="9" fill="#fff9eb"/><path stroke="white" d="M32 51h16m-14 4h12"/></g>
+  <g id="roll"><rect x="7" y="24" width="30" height="51" rx="13" fill="white"/><path fill="currentColor" d="M7 38v-9a15 15 0 0 1 30 0v9z"/><rect x="7" y="14" width="30" height="61" rx="14" fill="url(#brillo)"/><circle fill="currentColor" cx="22" cy="53" r="8"/></g>
+  <g id="caja"><rect x="10" y="50" width="60" height="21" rx="7" fill="white"/><rect x="10" y="50" width="60" height="21" rx="7" fill="url(#brillo)"/><rect x="8" y="48" width="64" height="6" rx="3" fill="currentColor"/></g>
+  <g id="toalla"><rect x="10" y="54" width="60" height="16" rx="8" fill="currentColor"/><path stroke="white" stroke-width="2" d="M23 54v16m4-16v16" opacity=".65"/></g>
+  <g id="P-1021"><g transform="rotate(12 40 44)"><path fill="currentColor" d="M31 35V13Q31 1 49 18V35z"/><path fill="#e6bb7c" d="M28 30h24v21H28z"/><path fill="#3a2337" d="M25 46h30v32H25z"/><path fill="url(#brillo)" d="M25 46h30v32H25z"/></g></g>
+  <g id="P-1188"><use href="#crema"/></g>
+  <g id="P-2034"><use href="#frasco"/></g>
+  <g id="P-2077"><use href="#frasco" transform="translate(7 -4) scale(.83 1.06)"/></g>
+  <g id="P-3105"><use href="#crema" transform="translate(16 0)"/><use href="#frasco" transform="translate(-5 22) scale(.72)"/></g>
+  <g id="P-3310"><use href="#roll"/><use href="#roll" x="35"/></g>
+  <g id="P-4002"><use href="#caja"/><use href="#caja" transform="translate(8 -17) scale(.8)"/></g>
+  <g id="P-4150"><use href="#toalla"/><use href="#toalla" y="-17" opacity=".6"/><use href="#toalla" y="-34"/></g>
+</defs></svg>
+<script type="module" src="/main.ts"></script>
+</body></html>
