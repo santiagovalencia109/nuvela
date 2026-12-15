@@ -1,0 +1,21 @@
+{
+  "name": "nuvela-pedidos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test pruebas.mjs",
+    "auditar": "node accesibilidad.mjs",
+    "verificar": "tsc --noEmit && vite build && node --test pruebas.mjs && node accesibilidad.mjs && node accesibilidad.mjs msedge && node simulacion.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.22"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0",
+    "axe-core": "^4.10.3",
+    "playwright-core": "^1.56.1"
+  }
+}
