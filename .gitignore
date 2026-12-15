@@ -1,0 +1,15 @@
+bin/
+obj/
+.env
+.vs/
+
+node_modules/
+dist/
+.pnpm-store/
+
+# Material local de la prueba y utilidad de publicación
+/Nueva carpeta/
+/enunciado-candidato.md
+/Publicar-IAS.ps1
+.env.*
+!.env.example
