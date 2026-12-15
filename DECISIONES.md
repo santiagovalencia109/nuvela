@@ -203,13 +203,15 @@ Diagnóstico inicial posterior al cierre con 100 GET concurrentes sobre ASE-1043
 
 Chrome y Edge conservaron la selección al editar con el navegador sin conexión y recargar tras reconectar. En Chrome el simulador registró dos intentos con el mismo UUID, una sola alta y cero llamadas a la API. La prueba distingue errores antes y después del registro ficticio.
 
-Compiló la API con .NET 10. Pasaron Casos.Bordes y Casos.Contrato en memoria mediante Verificar. En PowerShell local, con SQL Server Express saludable, pasaron 3 de 3 pruebas xUnit en 3,2 s, sin omisiones. Incluyen la creación de la base temporal, el contrato y dos pedidos simultáneos que compiten por cupo. La ejecución fue anterior al parche de Pkcs. Falta repetirla con el parche y medir los percentiles bajo carga. Tras actualizar Pkcs pasaron las dos pruebas sin SQL.
+Compiló la API con .NET 10. Pasaron Casos.Bordes y Casos.Contrato en memoria mediante Verificar. En PowerShell local, con SQL Server Express saludable, pasaron 3 de 3 pruebas xUnit en 3,2 s, sin omisiones. Incluyen la creación de la base temporal, el contrato y dos pedidos simultáneos que compiten por cupo. La ejecución fue anterior al parche de Pkcs. Falta repetir la suite SQL completa con el parche. Tras actualizar Pkcs pasaron las dos pruebas sin SQL.
 
 Parte 2. Compilación correcta y seis pruebas Node aprobadas. Chrome y Edge sin infracciones detectadas por axe-core en vista inicial y fallo de red a 360 px y confirmación a 1280 px. Probado reintento tras recarga. En Chrome se probó además un envío por teclado vía Vite y ASP.NET Core con repositorio temporal en memoria (200, 201, 200). La revisión manual en Firefox fue satisfactoria. La auditoría automática se ejecutó solo en Chrome y Edge. Queda verificar el flujo completo con SQL real y lector de pantalla.
 
+**Medición complementaria del 15 de diciembre a las 14:24, hora de Colombia.** Después del cierre registrado a las 14:18 ejecuté [la prueba con SQL Server](RENDIMIENTO.md). Con 100 clientes, GET obtuvo 35,50 ms de p95 frente a una meta de 250 ms. POST obtuvo 176,82 ms frente a 600 ms. Hubo 2.000 solicitudes por fase, cero errores y 202.000 pedidos finales. Mantendría el cálculo al consultar para esta distribución. Los resultados no aíslan el efecto del índice ni demuestran el comportamiento con tráfico mixto.
+
 ## Lo que dejé fuera y por qué
 
-La anulación se documentó como extensión futura para respetar las dos operaciones del contrato. El análisis del piloto se basa en los registros entregados. No se reprodujo el entorno original. Para verificar el rendimiento falta generar 200.000 pedidos de 18.000 asesoras y medir los percentiles con 100 solicitudes concurrentes. Las pruebas funcionales con los datos iniciales no permiten inferirlos. El alcance excluye autenticación real, despliegue en nube y endpoints adicionales.
+La anulación se documentó como extensión futura para respetar las dos operaciones del contrato. El análisis del piloto se basa en los registros entregados. No se reprodujo el entorno original. La prueba de rendimiento midió fases independientes y no incluyó el perfil mixto del piloto. El alcance excluye autenticación real, despliegue en nube y endpoints adicionales.
 
 ## Si tuviera más tiempo
 

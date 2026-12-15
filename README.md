@@ -131,4 +131,4 @@ Tras calentar cada ruta con 100 solicitudes, se eliminan los pedidos de calentam
 | API | Pasaron las tres pruebas xUnit con SQL Server Express antes del parche de Pkcs. Después pasaron las dos que no requieren SQL. | Repetir la suite conjunta con el parche y SQL mediante `.\probar.ps1`. |
 | Cliente | Pasaron seis pruebas de reglas y recuperación. En Chrome y Edge se simuló la pérdida de respuesta al enviar. | Verificar el flujo completo de compra con SQL real. |
 | Accesibilidad | axe-core no detectó infracciones en los estados evaluados en Chrome y Edge. | Completar el recorrido con teclado y lector de pantalla. Firefox se revisó manualmente. |
-| Rendimiento | Diagnóstico inicial con 100 GET a la demo. Ver la prueba reproducible arriba. | Medir GET p95 ≤ 250 ms y POST p95 ≤ 600 ms con 100 solicitudes concurrentes, 200.000 pedidos y 18.000 asesoras. |
+| Rendimiento | [Informe local](RENDIMIENTO.md) con 100 clientes, 200.000 pedidos y 18.000 asesoras. GET p95 35,50 ms y POST p95 176,82 ms. Cero errores en 4.000 solicitudes. | Las dos rutas se midieron por separado. Queda reproducir el tráfico mixto del piloto. |
